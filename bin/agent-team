@@ -1,0 +1,3 @@
+#!/bin/sh
+# Run from a checkout without installing: bin/agent-team <prep|run|pick|check|ledger> ...
+exec env PYTHONPATH="$(dirname "$0")/.." python3 -m agent_team "$@"

@@ -1,0 +1,62 @@
+# agent-team config. Copy to agent-team.toml. Relative paths resolve against this file; ~ and $VARS expand.
+[paths]
+cards_home = "work/cards"            # one workspace per card
+ledger = "work/ledger/cards.jsonl"   # append-only, one JSON row per lane run / lane-out / finish
+# prompts_dir = "work/prompts"       # set this when a more privileged account launches cards: only files here are accepted
+
+[git]
+user_name = "Example Author"
+user_email = "author@example.com"
+
+[defaults]
+allowed_lanes = ["free-a", "free-b", "sub", "paid"]   # a card can narrow this with a .card-lanes file
+clone_source = "{repo}"              # a path or URL; {repo} is the first argument of `prep`
+attempts = 3
+run_timeout_seconds = 2700
+first_output_timeout_seconds = 180   # a lane silent this long is killed and retried
+# out_pattern = "..."                # regex that marks a refusal (limit, payment, key); sane default built in
+
+# Lanes: how to run a model. {model} {workspace} {card} {prompt} {prompt_file} are substituted.
+# category orders the line-up: free, subscription, paid, local.
+[lanes.free-a]
+category = "free"
+command = ["bash", "examples/lanes/exhausted-lane.sh"]   # demo: always refused, so the card moves on
+[lanes.free-b]
+category = "free"
+command = ["bash", "examples/lanes/echo-lane.sh", "{model}", "{prompt_file}"]
+[lanes.sub]
+category = "subscription"
+command = ["bash", "examples/lanes/echo-lane.sh", "{model}", "{prompt_file}"]
+out_hours = 24
+[lanes.paid]
+category = "paid"
+command = ["bash", "examples/lanes/echo-lane.sh", "{model}", "{prompt_file}"]
+
+# Which roles want which tiers, in preference order. Build drafts on free models; checks need another family.
+[roles]
+build = ["free-draft", "mid"]
+check = ["mid", "frontier"]
+adversary = ["frontier"]
+
+# The model catalog. retains/trains state what the model's provider does with prompts; leave them out and
+# the model counts as retaining AND training (fail closed): it never sees private data.
+[models."drafter-free"]
+family = "alpha"
+tier = "free-draft"
+lanes = ["free-a", "free-b"]
+retains = true
+trains = true
+
+[models."drafter-sub"]
+family = "beta"
+tier = "mid"
+lanes = ["sub"]
+retains = false
+trains = false
+
+[models."frontier-paid"]
+family = "gamma"
+tier = "frontier"
+lanes = ["paid"]
+retains = false
+trains = false
